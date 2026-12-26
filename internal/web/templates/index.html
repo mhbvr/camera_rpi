@@ -36,7 +36,7 @@
       <summary>Stream</summary>
       <label>Stream size <span class="interrupts">interrupts stream</span>
         <select data-path="pipeline.stream_size" data-kind="size">
-          {{range sizes "pipeline.stream_size"}}<option value="{{index . 0}}x{{index . 1}}">{{index . 0}}×{{index . 1}}</option>{{end}}
+          {{range sizes "pipeline.stream_size"}}<option value="{{index . 0}}x{{index . 1}}">{{index . 0}}×{{index . 1}}{{if eq (index . 0) (index . 1)}} (oscilloscope, centre crop){{end}}</option>{{end}}
         </select>
       </label>
       <label>Frame rate <output data-for="controls.fps"></output> fps <span class="interrupts">interrupts stream</span> <button type="button" class="info" popovertarget="info-fps" aria-label="About frame rate">i</button>

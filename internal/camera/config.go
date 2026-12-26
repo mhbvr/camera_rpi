@@ -16,8 +16,23 @@ var (
 	SensorSize     = proto.Size{2028, 1520}
 	SensorBitDepth = 12
 	MainSize       = proto.Size{2028, 1520}
-	StreamSizes    = []proto.Size{{1440, 1080}, {1024, 768}, {640, 480}}
+	StreamSizes    = []proto.Size{{1440, 1080}, {1024, 768}, {640, 480}, {256, 256}}
+
+	// SquareMainSize replaces MainSize for square stream sizes (256×256, for
+	// an oscilloscope display).
+	SquareMainSize = proto.Size{1520, 1520}
 )
+
+// MainSizeFor returns the main (snapshot) size to use with a stream size.
+// Both are scaled from one sensor crop, which libcamera derives from the
+// aspect ratio of main, so main must have the stream's aspect ratio or the
+// stream is stretched. A square stream thus shows the centre of the image.
+func MainSizeFor(stream proto.Size) proto.Size {
+	if stream[0] == stream[1] {
+		return SquareMainSize
+	}
+	return MainSize
+}
 
 // Size is a [width, height] pair.
 type Size = proto.Size

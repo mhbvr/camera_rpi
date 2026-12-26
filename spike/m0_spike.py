@@ -68,10 +68,10 @@ def cpu_seconds():
     return (int(parts[11]) + int(parts[12])) / os.sysconf("SC_CLK_TCK")
 
 
-def video_config(picam2, lores=LORES, fps=30, buffer_count=6):
+def video_config(picam2, lores=LORES, fps=30, buffer_count=6, main=MAIN):
     d = int(1e6 / fps)
     return picam2.create_video_configuration(
-        main={"size": MAIN, "format": "YUV420"},
+        main={"size": main, "format": "YUV420"},
         lores={"size": lores, "format": "YUV420"},
         sensor=SENSOR, buffer_count=buffer_count, display=None, encode="lores",
         controls={"FrameDurationLimits": (d, d)})
@@ -233,8 +233,9 @@ def exp_sizes(picam2):
     print("## 0.6 Stream sizes in the 2028x1520 mode\n")
     os.makedirs(OUT, exist_ok=True)
     print("| requested lores | applied lores | stride | main | ScalerCrop | files |\n|---|---|---|---|---|---|")
-    for lores in ((1440, 1080), (1024, 768), (640, 480)):
-        picam2.configure(video_config(picam2, lores=lores))
+    for lores in ((1440, 1080), (1024, 768), (640, 480), (256, 256)):
+        main = (1520, 1520) if lores[0] == lores[1] else MAIN  # same aspect ratio as lores
+        picam2.configure(video_config(picam2, lores=lores, main=main))
         picam2.start()
         time.sleep(1.5)
         req = picam2.capture_request()
@@ -249,7 +250,7 @@ def exp_sizes(picam2):
         fr = "sycc" in str(cfg.get("colour_space", "")).lower()
         lw, lh = cfg["lores"]["size"]
         names = []
-        for name, arr, (w, h) in (("lores", lo, (lw, lh)), ("main", mn, MAIN)):
+        for name, arr, (w, h) in (("lores", lo, (lw, lh)), ("main", mn, main)):
             fn = os.path.join(OUT, "%s_%dx%d.jpg" % (name, lores[0], lores[1]))
             with open(fn, "wb") as f:
                 f.write(camhelper.encode_yuv420_jpeg(arr, w, h, 90, fr))

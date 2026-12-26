@@ -11,7 +11,8 @@ Prototype web UI and REST API for a **Raspberry Pi 4 + HQ Camera (IMX477)**:
   and MJPEG streams and Server-Sent Events, for other clients
 
 > **Hardware-specific.** The code is written and measured for the Pi 4 and
-> the HQ camera: one sensor mode (2028×1520), 4:3 stream sizes, the Pi 4's
+> the HQ camera: one sensor mode (2028×1520), 4:3 stream sizes
+> (plus a square 256×256), the Pi 4's
 > hardware encoders and their quirks. The server and API are generic; the
 > camera constants and explanations are not. What carries over to other Pis
 > and cameras: [docs/HW_SPECIFIC.md](docs/HW_SPECIFIC.md).
@@ -155,6 +156,26 @@ curl -s -X POST http://raspberrypi.local:8080/api/capture -o snap.jpg
 With HTTPS add `--tls-verify=no` (mpv) or `-tls_verify 0` (ffplay), or trust
 your CA instead: [REST_API.md](docs/REST_API.md#streamh264).
 
+## 256×256 stream for an oscilloscope
+
+Choose *Stream size* **256×256** on the page, or:
+
+```bash
+curl -s http://raspberrypi.local:8080/api/config -d '{"pipeline": {"stream_size": [256, 256]}, "encoder": {"bitrate": 1000000}}'
+```
+
+`/stream.h264` and `/stream.mjpeg` then deliver a square picture: the centre
+of the sensor image, not stretched; the left and right edges are cut off. To
+get raw 8-bit greyscale frames (65536 bytes each) for an XY display program:
+
+```bash
+ffmpeg -loglevel error -fflags nobuffer -flags low_delay -f h264 -i http://raspberrypi.local:8080/stream.h264 -pix_fmt gray -f rawvideo -
+```
+
+The stream size applies to **all viewers**, and snapshots are 1520×1520
+while it is selected. The bitrate is a separate setting and is not changed
+back when you choose another size.
+
 ## Using it as a webcam in video calls
 
 camweb is not a USB webcam, but the laptop can turn `/stream.h264` into a
@@ -210,7 +231,7 @@ choose *OBS Virtual Camera* in the meeting app.
 Notes:
 
 - **No audio:** use the laptop's microphone.
-- **4:3 picture:** all stream sizes are 4:3; meeting apps crop or pillarbox
+- **4:3 picture:** the stream sizes (except 256×256) are 4:3; meeting apps crop or pillarbox
   it to 16:9.
 - `modprobe: FATAL: Module v4l2loopback not found`: the module was not built
   for the running kernel. Check `dkms status`; after a kernel update without

@@ -31,7 +31,7 @@ type SchemaDoc struct {
 	Fields     []Field `json:"fields"`
 	Defaults   Config  `json:"defaults"`
 	SensorSize [2]int  `json:"sensor_size"` // the one sensor mode used for everything
-	MainSize   [2]int  `json:"main_size"`   // snapshot size
+	MainSize   [2]int  `json:"main_size"`   // snapshot size (square stream: SquareMainSize)
 }
 
 func num(path, typ string, lo, hi float64, unit, apply, note string) Field {
@@ -47,7 +47,7 @@ func boolean(path string) Field { return Field{Path: path, Type: "bool", Apply: 
 // fields lists every configuration field in UI order.
 var fields = []Field{
 	{Path: "pipeline.stream_size", Type: "size", Sizes: sizes(StreamSizes), Unit: "px", Apply: "reconfigure",
-		Note: "H.264 and MJPEG stream size; snapshots are always main_size"},
+		Note: "H.264 and MJPEG stream size; snapshots are main_size, or 1520x1520 with the square 256x256 stream (centre crop)"},
 	num("pipeline.buffer_count", "int", 2, 12, "", "reconfigure", "camera buffers (CMA memory)"),
 	num("encoder.bitrate", "int", 250_000, 25_000_000, "bit/s", "encoder", "delivered H.264 bitrate"),
 	num("encoder.gop", "int", 1, 300, "frames", "encoder", "keyframe interval"),

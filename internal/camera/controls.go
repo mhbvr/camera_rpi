@@ -120,7 +120,7 @@ func ChangedControls(old, new map[string]any) map[string]any {
 func ConfigureParams(c Config, hello *proto.Hello, hflip, vflip bool) proto.ConfigureParams {
 	return proto.ConfigureParams{
 		Sensor:      proto.SensorCfg{Size: SensorSize, BitDepth: SensorBitDepth},
-		Main:        proto.StreamCfg{Size: MainSize, Format: "YUV420"},
+		Main:        proto.StreamCfg{Size: MainSizeFor(c.Pipeline.StreamSize), Format: "YUV420"},
 		Lores:       proto.StreamCfg{Size: c.Pipeline.StreamSize, Format: "YUV420"},
 		Transform:   proto.Transform{HFlip: hflip, VFlip: vflip},
 		BufferCount: c.Pipeline.BufferCount,
