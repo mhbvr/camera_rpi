@@ -23,7 +23,7 @@ live state and metadata, and receive the video as H.264 or MJPEG.
 | GET | `/api/schema` | every setting with type, range, values, defaults | [Schema](#schema) |
 | GET | `/api/status` | latest state, camera, stream, metadata, stats; client counts | [Status](#status) |
 | GET | `/api/events` | live events as Server-Sent Events | [Events](#events) |
-| POST | `/api/capture` | a 2028×1520 JPEG snapshot | [Capture](#capture) |
+| POST | `/api/capture` | a 2028×1520 JPEG snapshot (1520×1520 with the 256×256 stream) | [Capture](#capture) |
 | GET | `/stream` | H.264 + events in a small binary framing (used by the page) | [/stream](#stream) |
 | GET | `/stream.h264` | raw H.264 Annex-B elementary stream | [/stream.h264](#streamh264) |
 | GET | `/stream.mjpeg` | MJPEG, `multipart/x-mixed-replace` | [/stream.mjpeg](#streammjpeg) |
@@ -85,7 +85,7 @@ client can build its form without hard-coding ranges:
 ```json
 {
   "fields": [
-    {"path": "pipeline.stream_size", "type": "size", "sizes": [[1440,1080],[1024,768],[640,480]], "unit": "px", "apply": "reconfigure", "note": "..."},
+    {"path": "pipeline.stream_size", "type": "size", "sizes": [[1440,1080],[1024,768],[640,480],[256,256]], "unit": "px", "apply": "reconfigure", "note": "..."},
     {"path": "encoder.bitrate", "type": "int", "min": 250000, "max": 25000000, "unit": "bit/s", "apply": "encoder", "note": "delivered H.264 bitrate"},
     {"path": "controls.fps", "type": "float", "min": 1, "max": 40, "unit": "fps", "apply": "encoder", "note": "..."},
     {"path": "controls.auto_exposure", "type": "bool", "apply": "live"},
@@ -172,7 +172,8 @@ response is **the JPEG itself**:
 
 - `Content-Type: image/jpeg`
 - `Content-Disposition: attachment; filename="IMG_YYYYMMDD_HHMMSS.jpg"`
-- `X-Capture-Width`, `X-Capture-Height` (2028 × 1520)
+- `X-Capture-Width`, `X-Capture-Height` (2028 × 1520; 1520 × 1520
+  while `pipeline.stream_size` is 256×256)
 
 Nothing is kept on the Pi: the file the helper writes (in RAM, see
 `-captures`) is deleted as soon as camweb has read it, before the response is

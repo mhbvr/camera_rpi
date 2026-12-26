@@ -101,6 +101,26 @@ func TestDiff(t *testing.T) {
 	}
 }
 
+// main must have the aspect ratio of the stream, or the stream is stretched.
+func TestConfigureParamsMainSize(t *testing.T) {
+	for _, tc := range []struct{ stream, main Size }{
+		{Size{1440, 1080}, Size{2028, 1520}},
+		{Size{1024, 768}, Size{2028, 1520}},
+		{Size{640, 480}, Size{2028, 1520}},
+		{Size{256, 256}, Size{1520, 1520}},
+	} {
+		c := Defaults()
+		c.Pipeline.StreamSize = tc.stream
+		if err := Validate(c, nil); err != nil {
+			t.Fatal(err)
+		}
+		p := ConfigureParams(c, testHello(), false, false)
+		if p.Lores.Size != tc.stream || p.Main.Size != tc.main {
+			t.Errorf("stream %v: lores %v, main %v, want main %v", tc.stream, p.Lores.Size, p.Main.Size, tc.main)
+		}
+	}
+}
+
 // testHello describes the HQ camera as the real helper reports it (spike 0.1).
 func testHello() *proto.Hello {
 	enum := func(names ...string) proto.ControlInfo {

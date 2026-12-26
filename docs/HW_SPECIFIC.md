@@ -89,8 +89,8 @@ Concentrated in `internal/camera/config.go` and the explanatory texts:
 | What | Value for the HQ camera | Where |
 |---|---|---|
 | Sensor mode | 2028×1520 12-bit, 2×2 binned, full field of view, max 45.19 fps | `SensorSize`, `SensorBitDepth` |
-| Snapshot size (main) | 2028×1520 | `MainSize` |
-| Stream sizes (lores, same 4:3 aspect as main) | 1440×1080, 1024×768, 640×480 | `StreamSizes` |
+| Snapshot size (main) | 2028×1520; 1520×1520 with a square stream | `MainSize`, `SquareMainSize`, `MainSizeFor` |
+| Stream sizes (lores, same aspect as main) | 1440×1080, 1024×768, 640×480 (4:3), 256×256 (square) | `StreamSizes` |
 | Frame-rate limit | 40 fps (below the mode's 45.19) | schema field `controls.fps` (`internal/camera/schema.go`) |
 | Gain limit | 22 (sensor analogue maximum 22.26, also checked against `hello`) | schema field `controls.gain` |
 | Exposure profiles, AWB modes, metering modes offered | those defined in `imx477.json` (no `custom`) | schema fields `controls.exposure_mode`, `controls.awb_mode`, `controls.metering` |
@@ -106,7 +106,8 @@ To use another Raspberry Pi camera:
 1. List its modes: `rpicam-hello --list-cameras`, or
    `python3 spike/m0_spike.py info`.
 2. Pick one mode for everything and set `SensorSize`, `SensorBitDepth` and
-   `MainSize` (usually the mode size) in `internal/camera/config.go`.
+   `MainSize` (usually the mode size) and `SquareMainSize` (mode height
+   squared) in `internal/camera/config.go`.
 3. Set `StreamSizes` to sizes ≤ main, with **the same aspect ratio** as main,
    and ≤ 1920×1080 on VC4. A 16:9 camera (for example Camera Module 3, IMX708)
    needs 16:9 stream sizes; the bundled page and `/api/schema` pick them up

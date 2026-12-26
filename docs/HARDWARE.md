@@ -78,18 +78,26 @@ stream size:
 | Stream | Size | Used for |
 |---|---|---|
 | sensor mode | 2028×1520 | everything |
-| main (YUV420) | 2028×1520 (3.1 MP) | snapshots |
-| lores (YUV420) | **1440×1080** (default), 1024×768, 640×480 | H.264 stream and MJPEG fallback |
+| main (YUV420) | 2028×1520 (3.1 MP); 1520×1520 with the 256×256 stream | snapshots |
+| lores (YUV420) | **1440×1080** (default), 1024×768, 640×480, 256×256 | H.264 stream and MJPEG fallback |
 
-All sizes were applied unchanged by libcamera, with the full sensor crop
+**256×256** is a square stream for small displays such as an oscilloscope.
+libcamera takes the sensor crop from the aspect ratio of main
+([vc4.cpp#L748-L752](https://github.com/raspberrypi/libcamera/blob/9fe1678b8ad5fbae875942b55b58ade23014194c/src/libcamera/pipeline/rpi/vc4/vc4.cpp#L748-L752)),
+so main becomes 1520×1520 and both show the centre of the image, full height
+and 75 % of the width (`MainSizeFor`). With a 4:3 main the picture would be
+squeezed. This size has not been measured on the hardware yet: run
+`python3 spike/m0_spike.py sizes` on the Pi.
+
+The 4:3 sizes were applied unchanged by libcamera, with the full sensor crop
 (spike 0.6). They are constants in `internal/camera/config.go`
-(`SensorSize`, `SensorBitDepth`, `MainSize`, `StreamSizes`); the helper takes
+(`SensorSize`, `SensorBitDepth`, `MainSize`, `SquareMainSize`, `StreamSizes`); the helper takes
 explicit sizes and has no camera-specific code.
 
 Picamera2 configuration, as done by the helper:
 ```python
 cfg = picam2.create_video_configuration(
-    main={"size": (2028, 1520), "format": "YUV420"},
+    main={"size": (2028, 1520), "format": "YUV420"},  # (1520, 1520) for 256×256
     lores={"size": stream_size, "format": "YUV420"},
     sensor={"output_size": (2028, 1520), "bit_depth": 12},
     transform=Transform(hflip=h, vflip=v),       # camweb -hflip / -vflip
@@ -213,7 +221,7 @@ persisted in `<data>/config.json` and re-applied whenever the helper
 
 | Setting | Range (default) | libcamera / Picamera2 | Applied by | Details |
 |---|---|---|---|---|
-| `pipeline.stream_size` | 1440×1080, 1024×768, 640×480 (1440×1080) | lores size | reconfigure | §2 |
+| `pipeline.stream_size` | 1440×1080, 1024×768, 640×480, 256×256 (1440×1080) | lores size | reconfigure | §2 |
 | `pipeline.buffer_count` | 2–12 (6) | `buffer_count` | reconfigure | §13 |
 | `encoder.bitrate` | 0.25–25 Mbit/s (6) | H264Encoder bitrate (+ frame rate, §3.1) | encoder restart | §3 |
 | `encoder.gop` | 1–300 frames (30) | `iperiod` | encoder restart | §3 |
@@ -263,7 +271,7 @@ without interrupting the video**:
 - JPEG encoding runs in a worker thread (~125 ms). It holds the Python GIL and
   adds jitter to the encoder output: callback interval p95 34.5 → 43 ms during
   snapshots (spike 0.5).
-- Resolution 2028×1520. Exposure and white balance are those of the live
+- Resolution 2028×1520 (1520×1520 with the 256×256 stream). Exposure and white balance are those of the live
   stream (same frame). There is no separate still exposure.
 - The YUV is limited range (Rec709); the helper expands it to full range
   before encoding (with 32-bit arithmetic: 16-bit overflowed and turned bright
